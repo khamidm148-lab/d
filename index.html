@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Discipline">
+<link rel="manifest" href="manifest.json">
+<title>Discipline — Трекер привычек</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Canvas Confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        transition: background 0.3s ease, color 0.3s ease;
+        overflow-x: hidden;
+        min-height: 100vh;
+        font-weight: 500;
+    }
+
+    :root {
+        --bg-primary: #0a0a0a;
+        --bg-secondary: #0f0f0f;
+        --bg-card: #121212;
+        --bg-hover: #1a1a1a;
+        --border: #2a2a2a;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a0a0;
+        --text-muted: #6b6b6b;
+        --accent: #3b82f6;
+        --accent-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        --accent-glow: rgba(59, 130, 246, 0.3);
+        --danger: #ef4444;
+        --avatar-bg: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        --notification-bg: #1e1e1e;
+        --modal-bg: #1a1a1a;
+        --progress-bg: #2a2a2a;
+        --reminder-bg: rgba(59, 130, 246, 0.15);
+    }
+
+    body.light {
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --bg-card: #ffffff;
+        --bg-hover: #f1f5f9;
+        --border: #e2e8f0;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        --accent-glow: rgba(59, 130, 246, 0.2);
+        --avatar-bg: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        --notification-bg: #ffffff;
+        --modal-bg: #ffffff;
+        --progress-bg: #e2e8f0;
+        --reminder-bg: rgba(59, 130, 246, 0.1);
+    }
+
+    /* НАВИГАЦИЯ */
+    .nav-bar {
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(10px);
+    }
+
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nav-logo-icon {
+        width: 30px;
+        height: 30px;
+        background: var(--accent-gradient);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .nav-logo h1 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .nav-right {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .page-switch-top {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-hover);
+        padding: 4px;
+        border-radius: 40px;
+    }
+
+    .page-switch-top-btn {
+        background: transparent;
+        border: none;
+        padding: 5px 12px;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+    }
+
+    .page-switch-top-btn.active {
+        background: var(--accent);
+        color: white;
+    }
+
+    .icon-btn-outline {
+        background: transparent;
+        border: 1.5px solid var(--border);
+        border-radius: 30px;
+        padding: 5px 9px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .icon-btn-outline:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--bg-hover);
+    }
+
+    .notification-badge-outline {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        background: var(--danger);
+        color: white;
+        font-size: 0.45rem;
+        font-weight: bold;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        display: none;
+    }
+
+    .profile-with-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 16px 8px 16px;
+        background: var(--bg-secondary);
+        border-radius: 30px;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+    }
+
+    .profile-mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        cursor: pointer;
+    }
+
+    .avatar-mini {
+        width: 36px;
+        height: 36px;
+        background: var(--avatar-bg);
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .profile-name-mini {
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .profile-name-mini span {
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    /* СТАТИСТИКА */
+    .stats-scroll {
+        overflow-x: auto;
+        margin: 0 16px 16px 16px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .stats-scroll::-webkit-scrollbar { display: none; }
+
+    .stats-row-horizontal {
+        display: flex;
+        gap: 10px;
+        padding-bottom: 4px;
+    }
+
+    .stat-card {
+        background: var(--bg-secondary);
+        border-radius: 18px;
+        padding: 12px 16px;
+        min-width: 100px;
+        text-align: center;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .stat-label {
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+        font-weight: 600;
+    }
+
+    .charts-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 0 16px 16px 16px;
+    }
+
+    .chart-card {
+        background: var(--bg-secondary);
+        border-radius: 20px;
+        padding: 16px;
+        border: 1px solid var(--border);
+    }
+
+    .chart-card h3 {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+    }
+
+    .pie-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .pie-chart-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    canvas#habitsPieChart {
+        width: 90px !important;
+        height: 90px !important;
+    }
+
+    .pie-stats .stat-value-small {
+        font-size: 1rem;
+        font-weight: 800;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .pie-stats .stat-label-small {
+        font-size: 0.6rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+    .pie-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .chart-container {
+        height: 120px;
+        position: relative;
+    }
+
+    .progress-bar-container {
+        margin: 0 16px 16px 16px;
+        background: var(--bg-secondary);
+        border-radius: 18px;
+        padding: 14px;
+        border: 1px solid var(--border);
+    }
+
+    .progress-bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    .progress-bar-bg {
+        background: var(--progress-bg);
+        border-radius: 20px;
+        height: 10px;
+        overflow: hidden;
+    }
+
+    .progress-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: var(--accent-gradient);
+        border-radius: 20px;
+        transition: width 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    .month-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 16px 12px 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .month-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .nav-buttons {
+        display: flex;
+        gap: 6px;
+    }
+
+    .nav-btn {
+        padding: 6px 14px;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+
+    .today-btn {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    .calendar-table {
+        background: var(--bg-secondary);
+        border-radius: 20px;
+        padding: 12px;
+        margin: 0 16px;
+        border: 1px solid var(--border);
+        overflow-x: auto;
+    }
+
+    .table-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+        min-width: 620px;
+    }
+
+    .table-habit {
+        width: 180px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 6px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .habit-color-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    .habit-name-text {
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 85px;
+        font-weight: 700;
+    }
+
+    .habit-reminder-btn {
+        font-size: 0.65rem;
+        font-weight: 600;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 3px 8px;
+        margin-left: 4px;
+        cursor: pointer;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .habit-reminder-btn.active {
+        background: var(--reminder-bg);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    .delete-habit-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        font-weight: 500;
+        padding: 3px 6px;
+        cursor: pointer;
+        opacity: 0.5;
+    }
+
+    .table-day {
+        width: 30px;
+        height: 30px;
+        margin: 2px;
+        border-radius: 50%;
+        background: var(--bg-hover);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+        color: var(--text-secondary);
+    }
+
+    .table-day:active {
+        transform: scale(0.92);
+    }
+
+    .completed {
+        background: var(--accent-gradient);
+        color: white !important;
+        animation: checkPop 0.2s ease;
+    }
+
+    @keyframes checkPop {
+        0% { transform: scale(0.7); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    .header-day {
+        background: transparent;
+        color: var(--text-muted);
+        font-weight: 700;
+        font-size: 0.65rem;
+        cursor: default;
+    }
+
+    .add-habit-fab {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 52px;
+        height: 52px;
+        background: var(--accent-gradient);
+        border-radius: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 12px var(--accent-glow);
+        z-index: 90;
+        color: white;
+        border: none;
+    }
+
+    .add-habit-fab:active {
+        transform: scale(0.92);
+    }
+
+    /* КОМПАКТНОЕ МОДАЛЬНОЕ ОКНО ДЛЯ ДОБАВЛЕНИЯ */
+    .compact-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 300;
+        backdrop-filter: blur(4px);
+    }
+
+    .compact-modal-content {
+        background: var(--modal-bg);
+        border-radius: 28px;
+        padding: 24px;
+        width: 300px;
+        text-align: center;
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .compact-modal-icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+    }
+
+    .compact-modal-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    .compact-modal-input {
+        width: 100%;
+        padding: 12px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 12px;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .compact-modal-select {
+        width: 100%;
+        padding: 12px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 20px;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .compact-modal-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+
+    .compact-modal-btn {
+        padding: 10px 20px;
+        border-radius: 40px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        flex: 1;
+    }
+
+    .compact-modal-btn.cancel {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+    }
+
+    .compact-modal-btn.confirm {
+        background: var(--accent);
+        color: white;
+    }
+
+    /* КОМПАКТНОЕ МОДАЛЬНОЕ ОКНО ДЛЯ УДАЛЕНИЯ */
+    .compact-modal-delete {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 300;
+        backdrop-filter: blur(4px);
+    }
+
+    .compact-modal-delete .compact-modal-content {
+        width: 280px;
+    }
+
+    /* ДРАВЕР УВЕДОМЛЕНИЙ */
+    .notification-drawer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg-secondary);
+        border-radius: 24px 24px 0 0;
+        padding: 20px;
+        z-index: 200;
+        transform: translateY(100%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        border-top: 1px solid var(--border);
+        max-height: 70vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .notification-drawer.show {
+        transform: translateY(0);
+    }
+
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-content {
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .drawer-close {
+        background: none;
+        border: none;
+        font-size: 1.1rem;
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+
+    .quote-footer {
+        margin: 16px 16px 90px 16px;
+        text-align: center;
+        padding: 12px;
+        background: var(--bg-secondary);
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+    }
+
+    .quote-text {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    /* ДЕСКТОП */
+    .sidebar-desktop {
+        display: none;
+    }
+
+    @media (min-width: 768px) {
+        .profile-with-actions, .add-habit-fab {
+            display: none;
+        }
+        
+        .sidebar-desktop {
+            display: block;
+            position: fixed;
+            left: 0;
+            top: 56px;
+            width: 260px;
+            height: calc(100vh - 56px);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .main {
+            margin-left: 260px;
+            padding: 20px 28px;
+            max-width: calc(100% - 260px);
+        }
+        
+        .stats-scroll, .charts-stack, .month-header, .calendar-table, .progress-bar-container, .quote-footer {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        
+        .desktop-add-form {
+            display: block;
+            margin-top: 16px;
+        }
+        
+        .desktop-add-form input, .desktop-add-form select {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .desktop-add-form button {
+            width: 100%;
+            padding: 10px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+    }
+    
+    .desktop-add-form {
+        display: none;
+    }
+
+    /* Время пикер */
+    .time-picker-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 300;
+        backdrop-filter: blur(4px);
+    }
+
+    .time-picker-content {
+        background: var(--modal-bg);
+        border-radius: 28px;
+        padding: 24px;
+        width: 280px;
+        text-align: center;
+        border: 1px solid var(--border);
+    }
+
+    .time-picker-content h4 {
+        margin-bottom: 16px;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .time-picker-content input {
+        width: 100%;
+        padding: 12px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        color: var(--text-primary);
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 16px;
+    }
+
+    .time-picker-buttons {
+        display: flex;
+        gap: 12px;
+    }
+
+    .time-picker-buttons button {
+        flex: 1;
+        padding: 10px;
+        border-radius: 40px;
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .time-picker-buttons button:first-child {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+    }
+
+    .time-picker-buttons button:last-child {
+        background: var(--accent);
+        color: white;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- НАВИГАЦИЯ -->
+<div class="nav-bar">
+    <div class="nav-logo">
+        <div class="nav-logo-icon">⚡</div>
+        <h1>Discipline</h1>
+    </div>
+    <div class="nav-right">
+        <div class="page-switch-top">
+            <button class="page-switch-top-btn active" id="gotoMainTop">Главная</button>
+            <button class="page-switch-top-btn" id="gotoAnalyticsTop">Аналитика</button>
+        </div>
+        <button class="icon-btn-outline" id="notificationBtnOutline">
+            🔔
+            <span class="notification-badge-outline" id="notificationBadgeOutline"></span>
+        </button>
+        <button class="icon-btn-outline" id="themeToggleOutline">🌙</button>
+    </div>
+</div>
+
+<!-- ПРОФИЛЬ -->
+<div class="profile-with-actions">
+    <div class="profile-mini" id="profileMiniBtn">
+        <div class="avatar-mini" id="mobileAvatarMini">⚡</div>
+        <div class="profile-name-mini" id="mobileUserNameMini">Discipline <span>✎</span></div>
+    </div>
+</div>
+
+<!-- Десктопная боковая панель -->
+<div class="sidebar-desktop" id="desktopSidebar">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px; cursor: pointer;" id="avatarEditBtnDesktop">
+        <div id="avatarDisplayDesktop" style="width: 44px; height: 44px; background: var(--avatar-bg); border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700;">⚡</div>
+        <div>
+            <div id="userNameDisplayDesktop" style="font-weight: 700; font-size: 0.9rem;">Discipline ✎</div>
+            <div style="font-size: 0.65rem; color: var(--text-muted); font-weight: 500;">нажми чтобы изменить</div>
+        </div>
+    </div>
+    <div style="background: var(--bg-card); border-radius: 16px; padding: 14px; margin-bottom: 20px; border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.75rem; font-weight: 500;"><span style="color: var(--text-secondary);">📊 Привычек</span><span id="totalHabitsDesktop" style="font-weight: 700;">0</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.75rem; font-weight: 500;"><span style="color: var(--text-secondary);">✅ Сегодня</span><span id="todayCompletionsDesktop" style="font-weight: 700;">0</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 500;"><span style="color: var(--text-secondary);">🔥 Лучший стрик</span><span id="globalStreakDesktop" style="font-weight: 700;">0</span></div>
+    </div>
+    <div class="desktop-add-form">
+        <input type="text" id="habitInputDesktop" placeholder="Новая привычка...">
+        <select id="habitColorDesktop">
+            <option value="#3b82f6">🔵 Синий</option>
+            <option value="#8b5cf6">🟣 Фиолетовый</option>
+            <option value="#10b981">🟢 Изумрудный</option>
+            <option value="#f59e0b">🟠 Янтарный</option>
+            <option value="#ef4444">🔴 Красный</option>
+            <option value="#ec489a">🩷 Розовый</option>
+        </select>
+        <button onclick="addHabitFromDesktop()">+ Добавить привычку</button>
+    </div>
+</div>
+
+<div class="main">
+    <div class="progress-bar-container">
+        <div class="progress-bar-label">
+            <span>📊 Прогресс на сегодня</span>
+            <span id="progressPercentage">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <div class="stats-scroll">
+        <div class="stats-row-horizontal">
+            <div class="stat-card"><div class="stat-value" id="weekCompletion">0%</div><div class="stat-label">за 7 дней</div></div>
+            <div class="stat-card"><div class="stat-value" id="monthCompletion">0%</div><div class="stat-label">за 30 дней</div></div>
+            <div class="stat-card"><div class="stat-value" id="totalCompletion">0%</div><div class="stat-label">успеваемость</div></div>
+            <div class="stat-card"><div class="stat-value" id="currentStreak">0</div><div class="stat-label">стрик 🔥</div></div>
+        </div>
+    </div>
+
+    <div class="charts-stack">
+        <div class="chart-card">
+            <h3>🎨 Распределение цветов</h3>
+            <div class="pie-container">
+                <div class="pie-chart-wrapper">
+                    <canvas id="habitsPieChart" width="90" height="90"></canvas>
+                    <div class="pie-stats">
+                        <div class="stat-value-small" id="pieTotalHabits">0</div>
+                        <div class="stat-label-small">всего привычек</div>
+                    </div>
+                </div>
+                <div class="pie-legend" id="pieLegend"></div>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3>📈 Прогресс за 30 дней</h3>
+            <div class="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+            <div style="text-align: center; margin-top: 6px; font-size: 0.65rem; color: var(--text-secondary); font-weight: 500;">
+                средний: <span id="monthlyAvg">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="month-header">
+        <div class="month-title" id="monthTitle"></div>
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="changeMonth(-1)">←</button>
+            <button class="nav-btn today-btn" onclick="goToToday()">Сегодня</button>
+            <button class="nav-btn" onclick="changeMonth(1)">→</button>
+        </div>
+    </div>
+    <div id="calendarTable" class="calendar-table"></div>
+    
+    <div class="quote-footer" id="quoteFooter">
+        <div class="quote-text" id="quoteText">«Дисциплина — это мост между целями и достижениями»</div>
+        <div class="quote-author" id="quoteAuthor">— Джим Рон</div>
+    </div>
+</div>
+
+<div class="add-habit-fab" id="fabButton">+</div>
+
+<!-- ДРАВЕР УВЕДОМЛЕНИЙ -->
+<div class="notification-drawer" id="notificationDrawer">
+    <div class="drawer-header">
+        <span>📢 Уведомления</span>
+        <button class="drawer-close" id="closeDrawer">✕</button>
+    </div>
+    <div class="drawer-content" id="notificationsList"></div>
+</div>
+
+<script>
+// ========== ДАННЫЕ ==========
+let habits = [];
+let currentDate = new Date();
+let pieChartInstance = null;
+let progressChartInstance = null;
+let notifications = [];
+let progressFillElement = null;
+let progressPercentageElement = null;
+let reminderInterval = null;
+
+let userProfile = {
+    name: 'Discipline',
+    avatar: '⚡',
+    quote: '«Дисциплина — это мост между целями и достижениями»',
+    quoteAuthor: '— Джим Рон'
+};
+
+// ========== КОМПАКТНОЕ ДОБАВЛЕНИЕ ПРИВЫЧКИ ==========
+function openAddHabitModal() {
+    const modal = document.createElement('div');
+    modal.className = 'compact-modal';
+    modal.innerHTML = `
+        <div class="compact-modal-content">
+            <div class="compact-modal-icon">✨</div>
+            <div class="compact-modal-title">Новая привычка</div>
+            <input type="text" id="addHabitNameInput" class="compact-modal-input" placeholder="Например: Чтение, Спорт..." autofocus>
+            <select id="addHabitColorSelect" class="compact-modal-select">
+                <option value="#3b82f6">🔵 Синий</option>
+                <option value="#8b5cf6">🟣 Фиолетовый</option>
+                <option value="#10b981">🟢 Изумрудный</option>
+                <option value="#f59e0b">🟠 Янтарный</option>
+                <option value="#ef4444">🔴 Красный</option>
+                <option value="#ec489a">🩷 Розовый</option>
+            </select>
+            <div class="compact-modal-buttons">
+                <button class="compact-modal-btn cancel" id="cancelAddBtn">Отмена</button>
+                <button class="compact-modal-btn confirm" id="confirmAddBtn">Добавить</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    
+    const nameInput = modal.querySelector('#addHabitNameInput');
+    nameInput.focus();
+    
+    modal.querySelector('#cancelAddBtn').onclick = () => modal.remove();
+    modal.querySelector('#confirmAddBtn').onclick = () => {
+        const name = nameInput.value.trim();
+        const color = modal.querySelector('#addHabitColorSelect').value;
+        if (!name) return;
+        
+        habits.push({ 
+            id: Date.now().toString(), 
+            name: name, 
+            color: color, 
+            completions: {}, 
+            reminder: false, 
+            reminderTime: null 
+        });
+        saveData();
+        updateAllStats();
+        renderAll();
+        updateProgressBar();
+        addNotification('✨ Новая привычка', `Добавлена "${name}"`);
+        modal.remove();
+    };
+}
+
+// ========== КОМПАКТНОЕ УДАЛЕНИЕ ==========
+function showDeleteModal(habitId, habitName) {
+    const modal = document.createElement('div');
+    modal.className = 'compact-modal-delete';
+    modal.innerHTML = `
+        <div class="compact-modal-content">
+            <div class="compact-modal-icon">🗑️</div>
+            <div class="compact-modal-title">Удалить привычку?</div>
+            <div class="compact-modal-message" style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:20px;">«${escapeHtml(habitName)}»<br>Вся история будет потеряна</div>
+            <div class="compact-modal-buttons">
+                <button class="compact-modal-btn cancel" id="modalCancel">Отмена</button>
+                <button class="compact-modal-btn confirm" id="modalConfirm">Удалить</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    
+    modal.querySelector('#modalCancel').onclick = () => modal.remove();
+    modal.querySelector('#modalConfirm').onclick = () => {
+        habits = habits.filter(h => h.id !== habitId);
+        saveData();
+        updateAllStats();
+        renderAll();
+        updateProgressBar();
+        modal.remove();
+        addNotification('🗑️ Привычка удалена', `"${habitName}" удалена`);
+    };
+}
+
+// ========== НАПОМИНАНИЯ ==========
+function checkReminders() {
+    const now = new Date();
+    const currentTime = now.toTimeString().slice(0, 5);
+    const today = getTodayDate();
+    
+    habits.forEach(habit => {
+        if (habit.reminder && habit.reminderTime && habit.reminderTime === currentTime) {
+            if (!habit.completions[today]) {
+                showReminderNotification(habit);
+            }
+        }
+    });
+}
+
+function showReminderNotification(habit) {
+    addNotification('🔔 Напоминание', `Пора выполнить: ${habit.name}`);
+    
+    if (Notification.permission === 'granted') {
+        new Notification('🔔 Discipline', {
+            body: `Пора выполнить: ${habit.name}`,
+            icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext y=".9em" font-size="90"%3E⚡%3C/text%3E%3C/svg%3E'
+        });
+    }
+}
+
+function setupReminderCheck() {
+    if (reminderInterval) clearInterval(reminderInterval);
+    reminderInterval = setInterval(checkReminders, 60000);
+    checkReminders();
+}
+
+function openTimePicker(habitId) {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    
+    const modal = document.createElement('div');
+    modal.className = 'time-picker-modal';
+    modal.innerHTML = `
+        <div class="time-picker-content">
+            <h4>⏰ Напоминание для "${escapeHtml(habit.name)}"</h4>
+            <input type="time" id="timePickerInput" value="${habit.reminderTime || '09:00'}">
+            <div class="time-picker-buttons">
+                <button id="timePickerCancel">Отмена</button>
+                <button id="timePickerSave">Сохранить</button>
+            </div>
+            <div style="margin-top: 12px;">
+                <label style="display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="timePickerEnable" ${habit.reminder ? 'checked' : ''}>
+                    <span style="font-size: 0.8rem; font-weight: 500;">Включить напоминание</span>
+                </label>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    
+    const timeInput = modal.querySelector('#timePickerInput');
+    const enableCheckbox = modal.querySelector('#timePickerEnable');
+    
+    modal.querySelector('#timePickerCancel').onclick = () => modal.remove();
+    modal.querySelector('#timePickerSave').onclick = () => {
+        habit.reminder = enableCheckbox.checked;
+        if (enableCheckbox.checked) {
+            habit.reminderTime = timeInput.value;
+            addNotification('⏰ Напоминание установлено', `Для "${habit.name}" в ${habit.reminderTime}`);
+        } else {
+            habit.reminderTime = null;
+            addNotification('⏰ Напоминание отключено', `Для "${habit.name}"`);
+        }
+        saveData();
+        renderCalendar();
+        modal.remove();
+    };
+}
+
+// ========== ПРОФИЛЬ ==========
+function loadProfile() {
+    const saved = localStorage.getItem('discipline_profile');
+    if (saved) userProfile = JSON.parse(saved);
+    updateProfileUI();
+}
+
+function saveProfile() { localStorage.setItem('discipline_profile', JSON.stringify(userProfile)); }
+
+function updateProfileUI() {
+    document.getElementById('mobileUserNameMini').innerHTML = `${escapeHtml(userProfile.name)} <span>✎</span>`;
+    document.getElementById('mobileAvatarMini').innerHTML = userProfile.avatar;
+    document.getElementById('avatarDisplayDesktop').innerHTML = userProfile.avatar;
+    document.getElementById('userNameDisplayDesktop').innerHTML = `${escapeHtml(userProfile.name)} ✎`;
+    document.getElementById('quoteText').innerHTML = userProfile.quote;
+    document.getElementById('quoteAuthor').innerHTML = userProfile.quoteAuthor;
+}
+
+function showProfileEditor() {
+    const avatars = ['⚡', '🌟', '🎯', '🔥', '💪', '🧘', '📚', '🏆', '🎨', '🚀', '⭐', '💎'];
+    const modal = document.createElement('div');
+    modal.className = 'compact-modal';
+    modal.innerHTML = `
+        <div class="compact-modal-content" style="width: 300px;">
+            <div style="font-size: 40px; margin-bottom: 12px;">👤</div>
+            <div style="font-size: 1.1rem; font-weight: 700; margin-bottom: 16px;">Редактировать профиль</div>
+            <input type="text" id="profileNameInput" value="${escapeHtml(userProfile.name)}" placeholder="Ваше имя" style="width:100%; padding:12px; background:var(--bg-hover); border:1px solid var(--border); border-radius:16px; margin-bottom:16px; color:var(--text-primary); font-family:Inter; font-weight:500;">
+            <div style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:12px;">Выберите аватар:</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px;">
+                ${avatars.map(emoji => `<div class="avatar-option" style="width:50px;height:50px;background:var(--bg-hover);border-radius:25px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;${userProfile.avatar === emoji ? 'border:2px solid var(--accent);' : ''}" data-avatar="${emoji}">${emoji}</div>`).join('')}
+            </div>
+            <div class="compact-modal-buttons">
+                <button class="compact-modal-btn cancel" id="cancelProfileBtn">Отмена</button>
+                <button class="compact-modal-btn confirm" id="saveProfileBtn">Сохранить</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    
+    let selectedAvatar = userProfile.avatar;
+    modal.querySelectorAll('.avatar-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+            modal.querySelectorAll('.avatar-option').forEach(o => o.style.border = 'none');
+            opt.style.border = `2px solid var(--accent)`;
+            selectedAvatar = opt.dataset.avatar;
+        });
+    });
+    
+    modal.querySelector('#saveProfileBtn').addEventListener('click', () => {
+        const newName = modal.querySelector('#profileNameInput').value.trim();
+        if (newName) userProfile.name = newName;
+        userProfile.avatar = selectedAvatar;
+        saveProfile();
+        updateProfileUI();
+        modal.remove();
+        addNotification('👤 Профиль обновлён', 'Ваши настройки сохранены');
+    });
+    modal.querySelector('#cancelProfileBtn').addEventListener('click', () => modal.remove());
+}
+
+// ========== УВЕДОМЛЕНИЯ ==========
+function loadNotifications() {
+    const saved = localStorage.getItem('discipline_notifications');
+    notifications = saved ? JSON.parse(saved) : [];
+    updateNotificationBadge();
+    renderNotifications();
+}
+
+function saveNotifications() { localStorage.setItem('discipline_notifications', JSON.stringify(notifications)); }
+
+function addNotification(title, message) {
+    notifications.unshift({ id: Date.now(), title, message, time: new Date().toLocaleTimeString(), read: false });
+    if (notifications.length > 20) notifications.pop();
+    saveNotifications();
+    renderNotifications();
+    updateNotificationBadge();
+    if (Notification.permission === 'granted') new Notification(title, { body: message });
+}
+
+function updateNotificationBadge() {
+    const unreadCount = notifications.filter(n => !n.read).length;
+    const badge = document.getElementById('notificationBadgeOutline');
+    if (badge) {
+        badge.innerText = unreadCount > 9 ? '9+' : unreadCount;
+        badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+    }
+}
+
+function renderNotifications() {
+    const container = document.getElementById('notificationsList');
+    if (!container) return;
+    if (notifications.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.75rem;">✨ Нет уведомлений</div>'; return; }
+    container.innerHTML = notifications.map(n => `<div style="padding:12px 16px;border-bottom:1px solid var(--border);${!n.read ? 'background:rgba(59,130,246,0.1);' : ''}" onclick="markNotificationRead(${n.id})"><div style="font-weight:700;font-size:0.8rem;">${escapeHtml(n.title)}</div><div style="font-size:0.7rem;color:var(--text-secondary);margin-top:2px;">${escapeHtml(n.message)}</div><div style="font-size:0.55rem;color:var(--text-muted);margin-top:4px;">${n.time}</div></div>`).join('');
+}
+
+function markNotificationRead(id) {
+    const n = notifications.find(n => n.id === id);
+    if (n) { n.read = true; saveNotifications(); renderNotifications(); updateNotificationBadge(); }
+}
+
+// ========== КОНФЕТТИ ==========
+let lastCelebrationDate = null;
+function celebrate() {
+    canvasConfetti({ particleCount: 80, spread: 60, origin: { y: 0.6 }, colors: ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'] });
+}
+
+function checkPerfectDay() {
+    const today = getTodayDate();
+    if (lastCelebrationDate === today) return;
+    if (habits.length > 0 && habits.every(h => h.completions[today])) {
+        celebrate();
+        lastCelebrationDate = today;
+        addNotification('🎉 Идеальный день!', 'Вы выполнили все привычки!');
+    }
+}
+
+// ========== ПРОГРЕСС-БАР ==========
+function updateProgressBar() {
+    const today = getTodayDate();
+    if (habits.length === 0) {
+        if (progressFillElement) progressFillElement.style.width = '0%';
+        if (progressPercentageElement) progressPercentageElement.innerText = '0%';
+        return;
+    }
+    let completed = 0;
+    habits.forEach(h => { if (h.completions[today]) completed++; });
+    const percent = Math.round((completed / habits.length) * 100);
+    
+    if (progressFillElement) {
+        progressFillElement.style.transition = 'none';
+        progressFillElement.style.width = progressFillElement.style.width;
+        void progressFillElement.offsetHeight;
+        progressFillElement.style.transition = 'width 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1)';
+        progressFillElement.style.width = percent + '%';
+    }
+    if (progressPercentageElement) progressPercentageElement.innerText = percent + '%';
+}
+
+// ========== ОСНОВНЫЕ ФУНКЦИИ ==========
+function formatDate(date) { return date.toISOString().split('T')[0]; }
+function getTodayDate() { return formatDate(new Date()); }
+
+function loadData() {
+    const saved = localStorage.getItem('disciplina_data_final_v8');
+    if (saved) {
+        habits = JSON.parse(saved);
+        habits = habits.map(h => ({ 
+            ...h, 
+            color: h.color || '#3b82f6', 
+            completions: h.completions || {},
+            reminder: h.reminder || false,
+            reminderTime: h.reminderTime || null
+        }));
+    } else {
+        const today = getTodayDate();
+        habits = [
+            { id: '1', name: '📖 Чтение', color: '#8b5cf6', completions: { [today]: true }, reminder: false, reminderTime: null },
+            { id: '2', name: '💧 Вода', color: '#3b82f6', completions: { [today]: true }, reminder: false, reminderTime: null },
+            { id: '3', name: '🏋️ Зарядка', color: '#10b981', completions: {}, reminder: true, reminderTime: '08:00' }
+        ];
+    }
+    updateAllStats();
+    renderAll();
+    updateProgressBar();
+}
+
+function saveData() { localStorage.setItem('disciplina_data_final_v8', JSON.stringify(habits)); }
+
+function addHabitFromDesktop() {
+    const input = document.getElementById('habitInputDesktop');
+    const color = document.getElementById('habitColorDesktop').value;
+    if (!input.value.trim()) return;
+    habits.push({ id: Date.now().toString(), name: input.value.trim(), color, completions: {}, reminder: false, reminderTime: null });
+    input.value = '';
+    saveData();
+    updateAllStats();
+    renderAll();
+    updateProgressBar();
+    addNotification('✨ Новая привычка', `Добавлена "${input.value.trim()}"`);
+}
+
+function toggle(habit, date) {
+    if (habit.completions[date]) delete habit.completions[date];
+    else habit.completions[date] = true;
+    saveData();
+    updateAllStats();
+    renderAll();
+    updateProgressBar();
+    checkPerfectDay();
+    if (date === getTodayDate()) addNotification('✅ Выполнено!', `Вы отметили "${habit.name}"`);
+}
+
+function calculateStreak(habit) {
+    let streak = 0;
+    const today = getTodayDate();
+    if (!habit.completions[today]) return 0;
+    streak = 1;
+    let checkDate = new Date(today);
+    while (true) {
+        checkDate.setDate(checkDate.getDate() - 1);
+        const dateStr = formatDate(checkDate);
+        if (habit.completions[dateStr]) streak++;
+        else break;
+    }
+    return streak;
+}
+
+function updateAllStats() {
+    const total = habits.length;
+    const today = getTodayDate();
+    let completedToday = 0, maxStreak = 0;
+    habits.forEach(h => {
+        if (h.completions[today]) completedToday++;
+        const s = calculateStreak(h);
+        if (s > maxStreak) maxStreak = s;
+    });
+    
+    document.getElementById('totalHabitsDesktop').innerText = total;
+    document.getElementById('todayCompletionsDesktop').innerText = completedToday;
+    document.getElementById('globalStreakDesktop').innerText = maxStreak;
+    document.getElementById('pieTotalHabits').innerText = total;
+    
+    if (habits.length > 0) {
+        const todayObj = new Date();
+        let weekTotal = 0, weekCompleted = 0, monthTotal = 0, monthCompleted = 0;
+        let monthlyPercentages = [];
+        
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(todayObj); d.setDate(todayObj.getDate() - i);
+            const dateStr = formatDate(d);
+            habits.forEach(h => { weekTotal++; if (h.completions[dateStr]) weekCompleted++; });
+        }
+        for (let i = 0; i < 30; i++) {
+            const d = new Date(todayObj); d.setDate(todayObj.getDate() - i);
+            const dateStr = formatDate(d);
+            let completed = 0;
+            habits.forEach(h => { if (h.completions[dateStr]) completed++; });
+            monthlyPercentages.push((completed / habits.length) * 100);
+            monthTotal += habits.length;
+            monthCompleted += completed;
+        }
+        const totalActual = habits.reduce((sum, h) => sum + Object.keys(h.completions).filter(date => new Date(date) >= new Date(Date.now() - 30*86400000)).length, 0);
+        const totalPossible = habits.length * 30;
+        const monthlyAvg = monthlyPercentages.reduce((a,b) => a + b, 0) / 30;
+        
+        document.getElementById('weekCompletion').innerText = weekTotal ? Math.round((weekCompleted/weekTotal)*100)+'%' : '0%';
+        document.getElementById('monthCompletion').innerText = monthTotal ? Math.round((monthCompleted/monthTotal)*100)+'%' : '0%';
+        document.getElementById('totalCompletion').innerText = totalPossible ? Math.round((totalActual/totalPossible)*100)+'%' : '0%';
+        document.getElementById('currentStreak').innerText = maxStreak;
+        document.getElementById('monthlyAvg').innerText = Math.round(monthlyAvg) + '%';
+    }
+}
+
+function renderPieChart() {
+    const ctx = document.getElementById('habitsPieChart').getContext('2d');
+    const colorCount = {};
+    habits.forEach(h => colorCount[h.color] = (colorCount[h.color] || 0) + 1);
+    const colors = Object.keys(colorCount), counts = Object.values(colorCount);
+    const colorNames = { '#3b82f6':'Синий', '#8b5cf6':'Фиолетовый', '#10b981':'Изумрудный', '#f59e0b':'Янтарный', '#ef4444':'Красный', '#ec489a':'Розовый' };
+    if (pieChartInstance) pieChartInstance.destroy();
+    if (!habits.length) {
+        pieChartInstance = new Chart(ctx, { type:'doughnut', data:{ datasets:[{ data:[1], backgroundColor:['#2a2a2a'] }] }, options:{ cutout:'60%', plugins:{ legend:{ display:false }, tooltip:{ enabled:false } } } });
+        document.getElementById('pieLegend').innerHTML = '—';
+        return;
+    }
+    pieChartInstance = new Chart(ctx, {
+        type:'doughnut',
+        data:{ labels:colors.map(c=>colorNames[c]||'Другой'), datasets:[{ data:counts, backgroundColor:colors, borderWidth:0 }] },
+        options:{ cutout:'60%', responsive:true, maintainAspectRatio:true, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>`${ctx.label}: ${ctx.raw} привычек` } } } }
+    });
+    const total = habits.length;
+    document.getElementById('pieLegend').innerHTML = colors.map((c,i)=>`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:${c};"></span> ${Math.round((counts[i]/total)*100)}%</span>`).join('');
+}
+
+function renderProgressChart() {
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    const percentages = [];
+    for (let i = 29; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const dateStr = formatDate(d);
+        if (!habits.length) percentages.push(0);
+        else {
+            let completed = 0;
+            habits.forEach(h => { if (h.completions[dateStr]) completed++; });
+            percentages.push(Math.round((completed/habits.length)*100));
+        }
+    }
+    if (progressChartInstance) progressChartInstance.destroy();
+    progressChartInstance = new Chart(ctx, {
+        type:'line',
+        data:{ labels:Array.from({length:30},(_,i)=>i+1), datasets:[{ data:percentages, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.05)', borderWidth:2, fill:true, tension:0.3, pointRadius:0, pointHoverRadius:3 }] },
+        options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>`${ctx.raw}% выполнено` } } }, scales:{ y:{ min:0, max:100, ticks:{ callback:v=>v+'%', color:'var(--text-secondary)', font:{size:9, weight:500} } }, x:{ display: false } } }
+    });
+}
+
+function renderCalendar() {
+    const container = document.getElementById('calendarTable');
+    container.innerHTML = '';
+    const year = currentDate.getFullYear(), month = currentDate.getMonth();
+    const days = new Date(year, month+1, 0).getDate();
+    const monthNames = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    document.getElementById('monthTitle').innerHTML = `${monthNames[month]} ${year}`;
+    
+    const header = document.createElement('div'); header.className = 'table-row';
+    const empty = document.createElement('div'); empty.className = 'table-habit'; empty.innerHTML = '<span style="color:var(--text-muted);font-size:0.7rem;font-weight:600;">Привычка</span>'; header.appendChild(empty);
+    const firstDayOfMonth = new Date(year, month, 1).getDay();
+    const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
+    for (let i = 0; i < startOffset; i++) { const cell = document.createElement('div'); cell.className = 'table-day header-day'; cell.style.visibility = 'hidden'; header.appendChild(cell); }
+    for (let d = 1; d <= days; d++) { const day = document.createElement('div'); day.className = 'table-day header-day'; day.innerText = d; header.appendChild(day); }
+    container.appendChild(header);
+    
+    habits.forEach(habit => {
+        const row = document.createElement('div'); row.className = 'table-row';
+        const nameCell = document.createElement('div'); nameCell.className = 'table-habit';
+        const reminderText = habit.reminder && habit.reminderTime ? `⏰ ${habit.reminderTime}` : '🔔 добавить';
+        const reminderClass = habit.reminder && habit.reminderTime ? 'active' : '';
+        nameCell.innerHTML = `
+            <div class="habit-color-dot" style="background:${habit.color};" onclick="openColorPicker('${habit.id}')"></div>
+            <span class="habit-name-text" style="color:${habit.color};" onclick="openColorPicker('${habit.id}')">${escapeHtml(habit.name)}</span>
+            <button class="habit-reminder-btn ${reminderClass}" onclick="openTimePicker('${habit.id}')">${reminderText}</button>
+            <button class="delete-habit-btn" onclick="showDeleteModal('${habit.id}','${escapeHtml(habit.name)}')">✕</button>
+        `;
+        row.appendChild(nameCell);
+        for (let i = 0; i < startOffset; i++) { const cell = document.createElement('div'); cell.className = 'table-day'; cell.style.visibility = 'hidden'; row.appendChild(cell); }
+        for (let d = 1; d <= days; d++) {
+            const date = formatDate(new Date(year, month, d));
+            const isCompleted = habit.completions[date] === true;
+            const cell = document.createElement('div'); cell.className = `table-day ${isCompleted ? 'completed' : ''}`;
+            if (!isCompleted) cell.innerText = d; else cell.innerHTML = '✓';
+            cell.onclick = (() => toggle(habit, date));
+            row.appendChild(cell);
+        }
+        container.appendChild(row);
+    });
+    if (!habits.length) container.innerHTML += '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:0.75rem;">✨ Добавьте первую привычку</div>';
+}
+
+function openColorPicker(habitId) {
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    const colors = [{code:'#3b82f6',name:'Синий'},{code:'#8b5cf6',name:'Фиолетовый'},{code:'#10b981',name:'Изумрудный'},{code:'#f59e0b',name:'Янтарный'},{code:'#ef4444',name:'Красный'},{code:'#ec489a',name:'Розовый'}];
+    const modal = document.createElement('div');
+    modal.className = 'time-picker-modal';
+    modal.innerHTML = `
+        <div class="time-picker-content">
+            <h4>🎨 Выберите цвет для "${escapeHtml(habit.name)}"</h4>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+                ${colors.map(c => `<div class="color-option" style="width: 50px; height: 50px; border-radius: 50%; background: ${c.code}; cursor: pointer; border: 2px solid transparent;" data-color="${c.code}"></div>`).join('')}
+            </div>
+            <button id="cancelColorBtn" class="compact-modal-btn cancel" style="width:100%;">Отмена</button>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelectorAll('.color-option').forEach(opt => opt.addEventListener('click', () => {
+        habit.color = opt.dataset.color;
+        saveData();
+        renderAll();
+        updateProgressBar();
+        modal.remove();
+    }));
+    modal.querySelector('#cancelColorBtn').addEventListener('click', () => modal.remove());
+}
+
+function changeMonth(delta) { currentDate.setMonth(currentDate.getMonth() + delta); renderCalendar(); }
+function goToToday() { currentDate = new Date(); renderCalendar(); }
+function renderAll() { renderPieChart(); renderProgressChart(); renderCalendar(); updateAllStats(); }
+function escapeHtml(str) { const div = document.createElement('div'); div.textContent = str; return div.innerHTML; }
+
+// ========== ИНИЦИАЛИЗАЦИЯ ==========
+document.addEventListener('DOMContentLoaded', () => {
+    progressFillElement = document.getElementById('progressFill');
+    progressPercentageElement = document.getElementById('progressPercentage');
+    
+    const savedTheme = localStorage.getItem('discipline_theme');
+    if (savedTheme === 'light') document.body.classList.add('light');
+    
+    const themeBtn = document.getElementById('themeToggleOutline');
+    if (themeBtn) {
+        themeBtn.innerHTML = savedTheme === 'light' ? '☀️' : '🌙';
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light');
+            const isLight = document.body.classList.contains('light');
+            localStorage.setItem('discipline_theme', isLight ? 'light' : 'dark');
+            themeBtn.innerHTML = isLight ? '☀️' : '🌙';
+        });
+    }
+    
+    const notifBtn = document.getElementById('notificationBtnOutline');
+    const notifDrawer = document.getElementById('notificationDrawer');
+    if (notifBtn && notifDrawer) {
+        notifBtn.addEventListener('click', () => notifDrawer.classList.add('show'));
+    }
+    document.getElementById('closeDrawer')?.addEventListener('click', () => notifDrawer.classList.remove('show'));
+    
+    const fabBtn = document.getElementById('fabButton');
+    if (fabBtn) {
+        fabBtn.addEventListener('click', () => openAddHabitModal());
+    }
+    
+    document.getElementById('profileMiniBtn')?.addEventListener('click', showProfileEditor);
+    document.getElementById('avatarEditBtnDesktop')?.addEventListener('click', showProfileEditor);
+    document.getElementById('quoteFooter')?.addEventListener('click', showProfileEditor);
+    
+    document.getElementById('gotoMainTop')?.addEventListener('click', () => window.location.href = 'index.html');
+    document.getElementById('gotoAnalyticsTop')?.addEventListener('click', () => window.location.href = 'analytics.html');
+    
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    
+    setupReminderCheck();
+});
+
+loadProfile();
+loadNotifications();
+loadData();
+</script>
+</body>
+</html>
